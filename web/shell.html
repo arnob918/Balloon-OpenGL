@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon Shooting</title>
+<meta name="description" content="Pop as many balloons as you can in 10 seconds. A 3D browser game written in C++ and OpenGL.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2a10 10 0 0 1 10 10c0 7-10 18-10 18S6 19 6 12A10 10 0 0 1 16 2z' fill='%23e23636'/></svg>">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: #12141c; color: #e6e8ef; font: 16px/1.5 system-ui, sans-serif;
+  }
+  h1 { font-size: 1.25rem; margin: 0; }
+  #stage { position: relative; width: min(100%, 960px, calc((100vh - 170px) * 4 / 3)); min-width: min(100%, 320px); aspect-ratio: 4 / 3; }
+  canvas { display: block; width: 100%; height: 100%; border-radius: 8px; cursor: crosshair; outline: none; background: #000; }
+  canvas:focus-visible { box-shadow: 0 0 0 3px #6ea8ff; }
+  #message {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;
+    text-align: center; background: #1a1d29; border-radius: 8px;
+  }
+  #message[hidden] { display: none; }
+  p { margin: 0; text-align: center; color: #b4b9c9; }
+  kbd { padding: 1px 6px; border: 1px solid #4a5068; border-radius: 4px; font: inherit; font-size: .85em; color: #e6e8ef; }
+  a { color: #8ab8ff; }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<h1>Balloon Shooting</h1>
+<div id="stage">
+  <canvas id="canvas" width="960" height="720" tabindex="0" aria-label="Balloon shooting game"></canvas>
+  <div id="message" role="status">Loading…</div>
+</div>
+<p>Aim with the mouse and click to shoot, or use the arrow keys and <kbd>G</kbd>. <kbd>R</kbd> starts a round.<br>
+<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move. <kbd>1</kbd>–<kbd>6</kbd> switch the lights.
+<a href="https://github.com/arnob918/Balloon-OpenGL">Source code</a></p>
+<div id="result" class="hidden" role="status"></div>
+<script>
+  const canvas = document.getElementById('canvas');
+  const message = document.getElementById('message');
+  const result = document.getElementById('result');
+  const stage = document.getElementById('stage');
+
+  function show(text) { message.textContent = text; message.hidden = false; }
+
+  var Module = {
+    canvas,
+    printErr: (text) => console.error(text),
+    onAbort: () => show('The game stopped working. Please reload the page.'),
+    onExit: (code) => { if (code) show('The game could not start. Your browser may not support WebGL 2.'); },
+    onGameState: (screen, score, secondsLeft) => {
+      message.hidden = true;
+      const name = ['start', 'playing', 'over'][screen];
+      if (stage.dataset.screen !== name) {
+        stage.dataset.screen = name;
+        result.textContent = name === 'over' ? `Time's up. Your score is ${score}.` : '';
+      }
+      stage.dataset.score = score;
+      stage.dataset.secondsLeft = secondsLeft;
+    },
+  };
+
+  // Keep the arrow keys and space from scrolling the page.
+  window.addEventListener('keydown', (event) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
+  });
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  canvas.addEventListener('webglcontextlost', () => show('The graphics were reset. Please reload the page.'));
+
+  const supported = !!document.createElement('canvas').getContext('webgl2');
+  const phone = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  if (phone) show('This game needs a mouse and keyboard. Please open it on a computer.');
+  else if (!supported) show('Your browser does not support WebGL 2, which this game needs.');
+  // Without these the game would load for nothing.
+  if (phone || !supported) Module.noInitialRun = true;
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
